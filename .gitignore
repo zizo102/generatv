@@ -1,0 +1,38 @@
+# --- بيئات وأسرار: لا يُرفع أي سر إلى Git إطلاقًا ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- آثار الرفع المحلية (تحتوي بيانات خاصة) ---
+/download/
+/upload/
+/scripts/
+/scripts/creds.env
+
+# --- أدوات البيئة المحلية ---
+/skills/
+.zcode/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# --- Next.js ---
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# --- قواعد محلية ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- نظام وسجلات ---
+.DS_Store
+Thumbs.db
+*.log
+nohup.out
