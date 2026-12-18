@@ -10,11 +10,15 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   let dbOk = false;
   let database: string;
-  if (!process.env.TURSO_DATABASE_URL) {
-    database = process.env.NODE_ENV === "production" ? "not-configured" : "turso-not-configured";
-  } else {
+  if (process.env.TURSO_DATABASE_URL) {
     dbOk = await dbHealthy();
     database = dbOk ? "turso-connected" : "turso-error";
+  } else if (process.env.NODE_ENV === "production") {
+    database = "not-configured"; // الإنتاج يفرض Turso عبر HTTP (توافق Vercel)
+  } else {
+    // وضع التطوير: قاعدة SQLite محلية تلقائية (file:./local-dev.db) — نفحص اتصالها الفعلي
+    dbOk = await dbHealthy();
+    database = dbOk ? "local-dev" : "local-dev-error";
   }
 
   const mergerBase = process.env.MERGER_API_BASE || "";

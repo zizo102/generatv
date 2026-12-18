@@ -489,7 +489,7 @@ export default function Dashboard() {
     };
   }, [loadHealth]);
 
-  const dbOk = health?.database === "turso-connected";
+  const dbOk = health?.database === "turso-connected" || health?.database === "local-dev";
 
   return (
     <div className="min-h-screen">

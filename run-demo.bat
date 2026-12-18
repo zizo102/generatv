@@ -16,12 +16,21 @@ if not exist video-merger\node_modules (
   call npm --prefix video-merger install --no-audit --no-fund
 )
 
-start "video-merger" /min cmd /c "cd /d %~dp0video-merger && set PORT=3001&& set TURSO_DATABASE_URL=file:local-merger.db&& node scripts/dev.js"
-start "mock-kie" /min cmd /c "cd /d %~dp0media-generator && set MOCK_PORT=3999&& set MOCK_ASSET_DIR=%~dp0media-generator\scripts\mock-assets&& node scripts/mock-kie-server.js"
-start "media-generator" /min cmd /c "cd /d %~dp0media-generator && set KIE_API_BASE=http://localhost:3999&& set MERGER_API_BASE=http://localhost:3001&& call npm run dev"
+rem تأمين ثنائي ffmpeg — بعض إصدارات npm الجديدة تمنع سكربتات ما بعد التثبيت
+if exist video-merger\node_modules\ffmpeg-static\install.js if not exist video-merger\node_modules\ffmpeg-static\ffmpeg (
+  echo == تنزيل ثنائي ffmpeg ==
+  cd /d %~dp0video-merger\node_modules\ffmpeg-static
+  call node install.js
+  cd /d %~dp0
+)
 
-echo بانتظار إقلاع الخدمات...
-timeout /t 15 /nobreak >nul
+rem cmd /k حتى تبقى النوافذ مفتوحة عند أي خطأ وتراه بنفسك
+start "video-merger" /min cmd /k "cd /d %~dp0video-merger && set PORT=3001&& set TURSO_DATABASE_URL=file:local-merger.db&& node scripts/dev.js"
+start "mock-kie" /min cmd /k "cd /d %~dp0media-generator && set MOCK_PORT=3999&& set MOCK_ASSET_DIR=%~dp0media-generator\scripts\mock-assets&& node scripts/mock-kie-server.js"
+start "media-generator" /min cmd /k "cd /d %~dp0media-generator && set KIE_API_BASE=http://localhost:3999&& set MERGER_API_BASE=http://localhost:3001&& call npm run dev"
+
+echo بانتظار إقلاع الخدمات (قد تستغرق أول مرة أكثر من دقيقة)...
+timeout /t 20 /nobreak >nul
 node seed-demo-key.js
 
 echo.
