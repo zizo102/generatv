@@ -117,6 +117,18 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "video/mp4" });
     return res.end(fs.readFileSync(url.pathname.endsWith("clip2.mp4") ? CLIP2 : CLIP1));
   }
+  if (req.method === "GET" && url.pathname === "/") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    return res.end(
+      `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>محاكي kie.ai</title>` +
+      `<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}main{max-width:38rem;padding:2rem;line-height:1.9}code{background:#1e293b;padding:.15rem .45rem;border-radius:.35rem;color:#7dd3fc;direction:ltr;display:inline-block}h1{color:#38bdf8}</style></head>` +
+      `<body><main><h1>🤖 محاكي kie.ai يعمل</h1>` +
+      `<p>هذا خادم محاكاة لواجهة <b>kie.ai Jobs API</b> — يغذي لوحة التحكم وخادم MCP بالتوليد التجريبي دون رصيد حقيقي، ويقدم أصولًا جاهزة لاختبار الدمج.</p>` +
+      `<p>المسارات: <code>POST /api/v1/jobs/createTask</code> و<code>GET /api/v1/jobs/recordInfo?taskId=…</code> والأصول <code>/generated/*.png</code> و<code>/clips/*.mp4</code>.</p>` +
+      `<p>مفاتيح الاختبار: <code>kie-bad-first</code> و<code>kie-empty-402</code> و<code>kie-mid-fail</code> — وأي قيمة أخرى تعطي تدفق نجاح كامل.</p>` +
+      `</main></body></html>`
+    );
+  }
   if (req.method === "POST" && url.pathname === "/api/v1/jobs/createTask") {
     let raw = "";
     req.on("data", (c) => (raw += c));
