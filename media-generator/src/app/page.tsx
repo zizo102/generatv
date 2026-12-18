@@ -510,7 +510,7 @@ export default function Dashboard() {
                 dbOk ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-rose-500/15 text-rose-300 border-rose-500/30"
               }`}
             >
-              {dbOk ? "Turso متصل" : "غير متصل"}
+              {dbOk ? (health?.database === "local-dev" ? "قاعدة محلية" : "Turso متصل") : "غير متصل"}
             </span>
             <span
               className={`text-[12px] px-3 py-1 rounded-full border ${
