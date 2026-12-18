@@ -2,6 +2,10 @@
  * خادم تجريبي (Mock) يحاكي واجهة kie.ai Jobs API بأشكالها الحقيقية الموثقة —
  * مفيد لاختبار التبديل التسلسلي ورسائل التقدم محليًا دون استهلاك رصيد.
  * التشغيل: node scripts/mock-kie-server.js  (يتطلب ffmpeg في النظام)
+ * متغيرات اختيارية:
+ *   MOCK_ASSET_DIR     → مجلد فيه clip1.mp4/clip2.mp4/generated.png مجهزة مسبقًا (استضافة بلا ffmpeg)
+ *   MOCK_PUBLIC_BASE   → أساس الروابط في النتائج (افتراضيًا http://localhost:PORT) —
+ *                        مفيد عند تشغيله خلف وكيل/نطاق عام
  * المفاتيح التجريبية حسب قيمة Authorization:
  *   kie-bad-first    → 401 Invalid API key            (فئة disabled)
  *   kie-empty-402    → 402 Credits insufficient       (فئة exhausted)
@@ -16,18 +20,27 @@ const path = require("node:path");
 const PORT = parseInt(process.env.MOCK_PORT || "3999", 10);
 const TMP = "/tmp/mock-kie-media";
 fs.mkdirSync(TMP, { recursive: true });
+const ASSET_DIR = process.env.MOCK_ASSET_DIR || "";
+const PUBLIC_BASE = (process.env.MOCK_PUBLIC_BASE || `http://localhost:${PORT}`).replace(/\/+$/, "");
 
 function gen(args, file) {
   execFileSync("ffmpeg", ["-y", ...args, file], { stdio: "ignore" });
 }
 
 // مقاطع مميزة للتحقق من ترتيب الدمج: مقطع أحمر 3 ث (نغمة 440) ثم أزرق 1 ث (نغمة 880)
-const CLIP1 = path.join(TMP, "clip1.mp4");
-const CLIP2 = path.join(TMP, "clip2.mp4");
-const IMG = path.join(TMP, "generated.png");
-gen(["-f", "lavfi", "-i", "color=c=0xd32222:size=320x240:rate=30:duration=3", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest"], CLIP1);
-gen(["-f", "lavfi", "-i", "color=c=0x2222ee:size=640x360:rate=30:duration=1", "-f", "lavfi", "-i", "sine=frequency=880:duration=1", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest"], CLIP2);
-gen(["-f", "lavfi", "-i", "color=c=0x22d3ee:size=256x256:duration=0.04", "-frames:v", "1"], IMG);
+const CLIP1 = path.join(ASSET_DIR || TMP, "clip1.mp4");
+const CLIP2 = path.join(ASSET_DIR || TMP, "clip2.mp4");
+const IMG = path.join(ASSET_DIR || TMP, "generated.png");
+if (ASSET_DIR) {
+  // وضع الاستضافة: أصول مجهزة مسبقًا — لا حاجة لـ ffmpeg في وقت التشغيل
+  for (const f of [CLIP1, CLIP2, IMG]) {
+    if (!fs.existsSync(f)) throw new Error(`[mock-kie] أصل مفقود في MOCK_ASSET_DIR: ${f}`);
+  }
+} else {
+  gen(["-f", "lavfi", "-i", "color=c=0xd32222:size=320x240:rate=30:duration=3", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest"], CLIP1);
+  gen(["-f", "lavfi", "-i", "color=c=0x2222ee:size=640x360:rate=30:duration=1", "-f", "lavfi", "-i", "sine=frequency=880:duration=1", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest"], CLIP2);
+  gen(["-f", "lavfi", "-i", "color=c=0x22d3ee:size=256x256:duration=0.04", "-frames:v", "1"], IMG);
+}
 
 const jobs = new Map(); // taskId → {model, urls, state, failAt, doneAt, created, durationMs}
 
@@ -53,12 +66,12 @@ function createTask(key, body) {
   // المفتاح الصالح
   let urls, durationMs;
   if (model.includes("image")) {
-    urls = [`http://localhost:${PORT}/generated/img-${id}.png`];
+    urls = [`${PUBLIC_BASE}/generated/img-${id}.png`];
     durationMs = 12000; // بطيء بما يكفي لإرسال عدة إشعارات تقدم قبل الاكتمال
   } else {
     // اختيار المقطع حتمي من علامة في الوصف (وليس عدادًا) — «الأول» → clip1 و«الثاني» → clip2
     const which = /الثاني/.test(prompt) ? 2 : 1;
-    urls = [`http://localhost:${PORT}/clips/clip${which}.mp4`];
+    urls = [`${PUBLIC_BASE}/clips/clip${which}.mp4`];
     durationMs = /fast/i.test(prompt) ? 12000 : 40000; // وصف يحتوي fast → فيديو أسرع
   }
   jobs.set(id, { model, prompt, urls, doneAt: Date.now() + durationMs, created: Date.now(), durationMs });

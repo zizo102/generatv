@@ -5,6 +5,21 @@ const { spawn, execFile } = require("node:child_process");
 
 const exeCache = new Map();
 
+/**
+ * مسار ثنائي ffmpeg/ffprobe: متغيرات البيئة أولًا (FFMPEG_PATH / FFPROBE_PATH —
+ * للاستضافة التي توفر ffmpeg خاصًا بها)، ثم حزم ffmpeg-static/ffprobe-static إن وُجدت.
+ */
+function resolveBinary(envVar, packageName) {
+  const fromEnv = process.env[envVar];
+  if (fromEnv) return fromEnv;
+  try {
+    const m = require(packageName); // ffmpeg-static يصدّر المسار نصًا و ffprobe-static كائنًا فيه path
+    return typeof m === "string" ? m : m.path;
+  } catch {
+    throw new Error(`لا يمكن إيجاد ${packageName} — ثبّتها أو اضبط ${envVar}`);
+  }
+}
+
 /** الثنائي قد يفقد صلاحية التنفيذ في الاستضافة → ننسخه إلى /tmp بصلاحية 755 عند الحاجة (مواصفة 14-4) */
 async function ensureExecutable(binPath) {
   if (exeCache.has(binPath)) return exeCache.get(binPath);
@@ -24,7 +39,7 @@ async function ensureExecutable(binPath) {
 /** فحص مصدر: الدقة ومعدل الإطارات والمدة ووجود الصوت (مواصفة 14-4) */
 function probe(file) {
   return new Promise((resolve, reject) => {
-    ensureExecutable(require("ffprobe-static").path).then((bin) => {
+    ensureExecutable(resolveBinary("FFPROBE_PATH", "ffprobe-static")).then((bin) => {
       execFile(
         bin,
         ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", file],
@@ -64,7 +79,7 @@ function probe(file) {
  */
 function runFfmpeg(args, { onProgress } = {}) {
   return new Promise((resolve, reject) => {
-    ensureExecutable(require("ffmpeg-static")).then((bin) => {
+    ensureExecutable(resolveBinary("FFMPEG_PATH", "ffmpeg-static")).then((bin) => {
       const proc = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] });
       let stderrTail = "";
       let lastUs = 0;

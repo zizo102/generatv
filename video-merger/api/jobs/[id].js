@@ -2,8 +2,9 @@
 const { getJob, deleteJob } = require("../../lib/db");
 const { sendJson, fail } = require("../../lib/http");
 
-/** الروابط تُعاد مطلقة من host الطلب (كما تتطلب مواصفة 7.1) */
+/** الروابط تُعاد مطلقة من host الطلب (كما تتطلب مواصفة 7.1) — MERGER_PUBLIC_BASE يتجاوزها للنشر خلف وكيل */
 function absBase(req) {
+  if (process.env.MERGER_PUBLIC_BASE) return process.env.MERGER_PUBLIC_BASE.replace(/\/+$/, "");
   const host = (req.headers && req.headers.host) || "localhost:3000";
   const proto =
     (req.headers && req.headers["x-forwarded-proto"]) ||

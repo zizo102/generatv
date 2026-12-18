@@ -78,7 +78,7 @@ async function runMerge(jobId) {
   const sources = await getSources(jobId);
   if (!sources.length) throw new Error("لا توجد مصادر للمهمة");
 
-  const workDir = path.join("/tmp", `merger-${jobId}`);
+  const workDir = path.join(process.env.MERGER_TMP_DIR || "/tmp", `merger-${jobId}`);
   fs.mkdirSync(workDir, { recursive: true });
   const localFiles = [];
   let totalDuration = 0;
